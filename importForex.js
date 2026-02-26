@@ -4,8 +4,8 @@ const mongoose = require('mongoose');
 const Trade = require('./models/Trade'); 
 require('dotenv').config();
 
-const ASSET_NAME = "XAUUSD";
-const STRATEGY_NAME = "Trend Algo";
+const ASSET_NAME = "US100";
+const STRATEGY_NAME = "Edge Algo";
 
 async function runFullImport() {
     try {
@@ -16,7 +16,7 @@ async function runFullImport() {
         const tradesMap = {}; 
         let rowCount = 0;
 
-        const stream = fs.createReadStream('21_&_25_EMA_Crossover_Strategy_TVC_GOLD_2026-02-21.csv')
+        const stream = fs.createReadStream('Pivots_+_vwap_CAPITALCOM_US100_2026-02-25.csv')
             .pipe(csv({
                 mapHeaders: ({ header }) => header.trim() 
             }));

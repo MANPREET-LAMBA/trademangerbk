@@ -62,15 +62,30 @@ const processExitLogic = async (asset, strategyName, exitPrice) => {
 };
 // Logic for Frontend Data
 const getAllTrades = async (req, res) => {
-    console.log("in trade find");
+    const { page = 1, limit = 50, asset, strategy, status } = req.query;
+    console.log(asset,strategy, status);
     
-  try {
-    const trades = await Trade.find().sort({ entryTime: -1 });
-    res.json(trades);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
+  
+  // Build a query object based on filters
+  let query = {};
+  if (asset !== 'All') query.asset = asset;
+  if (strategy !== 'All') query.strategyName = strategy;
+  if (status !== 'All') query.status = status;
+
+  const trades = await Trade.find(query)
+    .sort({ timestamp: -1 }) // Get newest first
+
+  const count = await Trade.countDocuments(query);
+
+  
+  
+
+  res.json({
+    trades,
+    totalPages: Math.ceil(count / limit),
+    currentPage: page
+  })
+}
 
 // CORRECT EXPORT
 module.exports = {
