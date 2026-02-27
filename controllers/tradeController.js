@@ -1,4 +1,5 @@
 const Trade = require('../models/Trade');
+const StrategyName = require("../models/StrategyName")
 
 // Logic for Entry and Exit Webhooks
 const handleWebhook = async (req, res) => {
@@ -87,8 +88,107 @@ const getAllTrades = async (req, res) => {
   })
 }
 
+const getstrategy = async (req, res) => {
+  try {
+    // Sorting A-Z makes the UI dropdown look professional
+    const strategies = await StrategyName.find().sort({ name: 1 });
+    res.status(200).json(strategies);
+  } catch (err) {
+    res.status(500).json({ message: "Error fetching strategy names", error: err });
+  }
+}
+
+const poststrategy = async (req, res) => {
+  const { name, asset } = req.body;
+
+  // Validate input
+  if (!name || !asset) {
+    return res.status(400).json({ 
+      message: "Strategy name and asset are required" 
+    });
+  }
+
+  try {
+    const cleanName = name.trim();
+    const cleanAsset = asset.trim().toUpperCase();
+
+    // Check if same strategy + asset already exists
+    const existingStrategy = await StrategyName.findOne({
+      name: cleanName,
+      asset: cleanAsset
+    });
+
+    if (existingStrategy) {
+      return res.status(200).json({
+        message: "Strategy already exists",
+        data: existingStrategy
+      });
+    }
+
+    // Create new entry
+    const newStrategy = await StrategyName.create({
+      name: cleanName,
+      asset: cleanAsset
+    });
+
+    res.status(201).json(newStrategy);
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Error creating strategy entry",
+      error: err.message
+    });
+  }
+};
+
+
+const getStrategyNamesFromTrades = async (req, res) => {
+  try {
+    const strategies = await Trade.distinct("strategyName");
+
+    res.status(200).json(strategies);
+  } catch (err) {
+    res.status(500).json({
+      message: "Error fetching strategy names",
+      error: err.message
+    });
+  }
+};
+
+
+const getAllAssets = async (req, res) => {
+  try {
+    const { strategy } = req.query;
+    console.log(strategy);
+    
+    
+    // Create a filter object
+    let filter = {};
+    if (strategy && strategy !== "All") {
+      filter.strategyName = strategy; // Match the field name in your Trade schema
+    }
+
+    // Find distinct assets based on the filter
+    const assets = await Trade.distinct("asset", filter);
+    console.log(assets);
+    
+
+    assets.sort();
+    res.status(200).json(assets);
+  } catch (err) {
+    res.status(500).json({
+      message: "Error fetching asset names",
+      error: err.message
+    });
+  }
+};
+
 // CORRECT EXPORT
 module.exports = {
   handleWebhook,
-  getAllTrades
+  getAllTrades,
+  poststrategy,
+  getstrategy,
+  getStrategyNamesFromTrades,
+  getAllAssets
 };
